@@ -1,6 +1,6 @@
 {
   "name": "open-tts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Platform-agnostic text-to-speech playback engine, provider registry, and shared React UI components",
   "type": "module",
   "sideEffects": false,
@@ -8,9 +8,15 @@
   "types": "./dist/types/src/index.d.ts",
   "typesVersions": {
     "*": {
-      "browser": ["./dist/types/src/browser/index.d.ts"],
-      "ui": ["./dist/types/ui/index.d.ts"],
-      "testing": ["./dist/types/src/test-utils.d.ts"]
+      "browser": [
+        "./dist/types/src/browser/index.d.ts"
+      ],
+      "ui": [
+        "./dist/types/ui/index.d.ts"
+      ],
+      "testing": [
+        "./dist/types/src/test-utils.d.ts"
+      ]
     }
   },
   "files": [
@@ -70,12 +76,24 @@
     "react-dom": "^18.0.0"
   },
   "peerDependenciesMeta": {
-    "@codemirror/language": { "optional": true },
-    "@codemirror/state": { "optional": true },
-    "@codemirror/view": { "optional": true },
-    "mobx-react-lite": { "optional": true },
-    "react": { "optional": true },
-    "react-dom": { "optional": true }
+    "@codemirror/language": {
+      "optional": true
+    },
+    "@codemirror/state": {
+      "optional": true
+    },
+    "@codemirror/view": {
+      "optional": true
+    },
+    "mobx-react-lite": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@codemirror/language": "^6.10.3",
