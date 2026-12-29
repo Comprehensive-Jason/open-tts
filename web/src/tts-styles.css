@@ -1,0 +1,236 @@
+.tts-spin {
+  animation: tts-spin 2s linear infinite;
+}
+
+@keyframes tts-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tts-toolbar-player {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding: 0 12px;
+  height: 32px;
+  gap: 8px;
+  align-items: center;
+}
+
+.tts-toolbar-player-button-group {
+  display: flex;
+  align-items: center;
+}
+
+.tts-toolbar-button.tts-toolbar-button-active {
+  color: var(--accent-primary);
+}
+
+.tts-toolbar-button:not(.tts-toolbar-button-active) {
+  color: var(--text-secondary);
+}
+
+.clickable-icon.tts-toolbar-button:hover,
+.tts-toolbar-button:not(.tts-toolbar-button-active):hover {
+  color: var(--accent-primary);
+}
+
+.tts-toolbar-player-item-margin-right {
+  margin-right: 0.5rem;
+}
+
+.tts-speed-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tts-speed-button {
+  font-size: 12px;
+  min-width: 3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tts-speed-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.tts-audio-status-container {
+  flex: 1 1 auto;
+  align-self: stretch;
+  display: flex;
+  overflow: hidden;
+  align-items: center;
+}
+
+.tts-audio-status-error {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  justify-content: left;
+  gap: 0.33rem;
+}
+
+.tts-audio-status-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.tts-audio-status-error-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+}
+
+.tts-export-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 0.25rem;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+
+.tts-export-cancel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-width: 54px;
+  padding: 0 8px;
+  border: 1px solid var(--border-primary);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.tts-toolbar-overflow {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+}
+
+.tts-toolbar-overflow-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  max-height: none;
+  padding: 4px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.tts-toolbar-overflow-menu-align-right {
+  right: 0;
+}
+
+.tts-toolbar-overflow-menu-align-left {
+  left: 0;
+}
+
+.tts-toolbar-overflow-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.tts-toolbar-overflow-menu-item:hover:not(:disabled),
+.tts-toolbar-overflow-menu-item:focus-visible:not(:disabled) {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.tts-toolbar-overflow-menu-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.tts-toolbar-overflow-menu-item .menu-item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tts-error-input {
+  border-color: var(--error-color);
+}
+
+.tts-error-text {
+  color: var(--error-color);
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.tts-settings-textarea {
+  width: 100%;
+  margin-top: 12px;
+  box-sizing: border-box;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.tts-test-voice-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tts-test-voice-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+
+.tts-settings-block {
+  display: block;
+}

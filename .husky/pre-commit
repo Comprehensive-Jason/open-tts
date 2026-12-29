@@ -1,0 +1,6 @@
+staged_check() {
+  git diff --cached --name-only -z --diff-filter=ACMR -- 'src/**/*.ts' 'ui/**/*.ts' 'ui/**/*.tsx' 'web/**/*.ts' 'web/**/*.tsx' | xargs -0 -r pnpm exec "$@"
+}
+staged_check prettier --check
+staged_check eslint
+pnpm run typecheck
