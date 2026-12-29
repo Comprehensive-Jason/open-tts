@@ -1,6 +1,6 @@
 {
   "name": "open-tts",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Platform-agnostic text-to-speech playback engine, provider registry, and shared React UI components",
   "type": "module",
   "sideEffects": false,
