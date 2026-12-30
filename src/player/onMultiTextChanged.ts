@@ -1,4 +1,3 @@
-import cleanMarkup from "../util/cleanMarkdown";
 import { AudioTextChunk } from "./AudioTextChunk";
 
 /**
@@ -35,7 +34,7 @@ export function onMultiTextChanged(
                 const split = position - track.start;
                 const updatedText =
                   track.text.slice(0, split) + text + track.text.slice(split);
-                const cleanedText = cleanMarkup(updatedText);
+                const cleanedText = track.clean(updatedText);
                 if (updatedText != track.rawText) {
                   track.rawText = updatedText;
                 }
@@ -110,7 +109,7 @@ export function onMultiTextChanged(
             //   }),
             // );
             if (rawText !== undefined) {
-              const cleanedText = cleanMarkup(rawText);
+              const cleanedText = track.clean(rawText);
 
               if (rawText != track.rawText) {
                 track.rawText = rawText;

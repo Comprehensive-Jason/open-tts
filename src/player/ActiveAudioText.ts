@@ -5,7 +5,15 @@ import { AudioSystem } from "./AudioSystem";
 import { ChunkPlayer } from "./ChunkPlayer";
 import { onMultiTextChanged } from "./onMultiTextChanged";
 import { TTSErrorInfo } from "../models/tts-model";
-import { AudioText, AudioTextChunk, AudioTextOptions } from "./AudioTextChunk";
+import {
+  AudioText,
+  AudioTextChunk,
+  AudioTextOptions,
+  CommentPart,
+} from "./AudioTextChunk";
+import { cleanComment } from "../util/cleanMarkdown";
+import { CommentHandling } from "./TTSPluginSettings";
+import { findUnrendered } from "../util/findUnrendered";
 
 export interface TextEdit {
   position: number;
@@ -154,28 +162,72 @@ export class ActiveAudioTextImpl implements ActiveAudioText {
   }
 }
 
+interface TextPiece {
+  rawText: string;
+  comment?: CommentPart;
+}
+
+/** Splits text into chunk-sized pieces that never mix comments and other text */
+function splitIntoPieces(
+  text: string,
+  chunkType: "sentence" | "paragraph",
+  minChunkLength: number,
+): TextPiece[] {
+  const split = (part: string): string[] =>
+    chunkType === "sentence"
+      ? splitSentences(part, { minLength: minChunkLength })
+      : splitParagraphs(part, { maxChunkSize: 1000 });
+  const pieces: TextPiece[] = [];
+  const addText = (part: string) => {
+    for (const rawText of split(part)) {
+      pieces.push({ rawText });
+    }
+  };
+  let lastIndex = 0;
+  for (const { kind, from, to } of findUnrendered(text)) {
+    if (kind !== "comment") {
+      continue;
+    }
+    addText(text.slice(lastIndex, from));
+    // announce the first piece with something to say, not e.g. an image
+    let comment: CommentPart = "start";
+    for (const rawText of split(text.slice(from, to))) {
+      pieces.push({ rawText, comment });
+      if (cleanComment(rawText, false)) {
+        comment = "rest";
+      }
+    }
+    lastIndex = to;
+  }
+  addText(text.slice(lastIndex));
+  return pieces;
+}
+
 export function buildTrack(
   opts: AudioTextOptions,
   chunkType: "sentence" | "paragraph" = "sentence",
+  commentHandling: CommentHandling = "read",
 ): AudioText {
-  const splits =
-    chunkType === "sentence"
-      ? splitSentences(opts.text, {
-          minLength: opts.minChunkLength ?? 20,
-        })
-      : splitParagraphs(opts.text, { maxChunkSize: 1000 });
+  const pieces = splitIntoPieces(
+    opts.text,
+    chunkType,
+    opts.minChunkLength ?? 20,
+  );
+  const splits = pieces.map((piece) => piece.rawText);
 
   let start = opts.start;
   const chunks = [];
-  for (const s of splits) {
+  for (const { rawText: s, comment } of pieces) {
     const end = start + s.length;
     const chunk: AudioTextChunk = new AudioTextChunk({
       rawText: s,
       start,
       end,
+      comment,
     });
+    const isSkipped = comment && commentHandling === "skip";
     // Only include chunks that have actual text content after cleaning
-    if (chunk.text.trim().length > 0) {
+    if (!isSkipped && chunk.text.trim().length > 0) {
       start = end;
       chunks.push(chunk);
     } else {
