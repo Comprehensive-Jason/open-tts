@@ -126,4 +126,20 @@ describe("WebAudioSink", () => {
     expect(FakeMediaSource.instances).toHaveLength(1);
     await expect(unusedSink.ensureReady()).rejects.toThrow(/destroyed/i);
   });
+
+  it("keeps a rate set before the first media load", async () => {
+    // jsdom skips the browser's reset of playbackRate when src is assigned
+    vi.spyOn(HTMLMediaElement.prototype, "src", "set").mockImplementation(
+      function (this: HTMLMediaElement) {
+        this.playbackRate = this.defaultPlaybackRate;
+      },
+    );
+    const sink = WebAudioSink.createLazy();
+    sink.setRate(1.5);
+
+    await sink.switchMedia(new ArrayBuffer(16));
+
+    expect(sink.audioElement.playbackRate).toBe(1.5);
+    sink.destroy();
+  });
 });
