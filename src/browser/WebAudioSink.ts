@@ -135,6 +135,9 @@ export class WebAudioSink implements AudioSink {
   }
 
   setRate(rate: number): void {
+    // Assigning src resets playbackRate to defaultPlaybackRate, and the first
+    // media load assigns it after the rate was set.
+    this._audio.defaultPlaybackRate = rate;
     this._audio.playbackRate = rate;
   }
 
