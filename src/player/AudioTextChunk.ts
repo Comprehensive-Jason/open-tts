@@ -130,12 +130,16 @@ export class AudioTextChunk {
     this.audio = audio;
     this.loading = false;
   }
+  /**
+   * @param duration the chunk's length on the playback timeline, when measured. Can differ slightly
+   * from the decoded duration (e.g. mp3 padding), which adds up over many chunks.
+   */
   setDecodedAudioData(
     decodedAudio: DecodedAudioData,
     timelineStartSeconds: number,
     timelineEpoch: number,
+    duration: number = decodedAudio.duration,
   ) {
-    const duration = decodedAudio.duration;
     this.decodedAudio = decodedAudio;
     this.duration = duration;
     this.timelineEpoch = timelineEpoch;

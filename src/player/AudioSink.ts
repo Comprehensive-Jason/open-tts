@@ -30,7 +30,8 @@ export interface AudioSink {
   decodeAudioData(audio: ArrayBuffer): Promise<DecodedAudioData>;
   waitForSeeking(): CancellablePromise<void>;
   switchMedia(data: ArrayBuffer): Promise<void>;
-  appendMedia(data: ArrayBuffer): Promise<void>;
+  /** Appends media after existing media. Returns its measured timeline duration in seconds when known. */
+  appendMedia(data: ArrayBuffer): Promise<number | void>;
   mediaComplete(): Promise<void>;
   destroy(): void;
 }

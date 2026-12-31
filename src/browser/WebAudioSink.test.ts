@@ -142,4 +142,22 @@ describe("WebAudioSink", () => {
     expect(sink.audioElement.playbackRate).toBe(1.5);
     sink.destroy();
   });
+
+  it("reports the appended media duration on the playback timeline", async () => {
+    const sink = await WebAudioSink.create();
+    const buffer = FakeMediaSource.instances[0].sourceBuffer;
+    const appendedSeconds = 3.048;
+    vi.spyOn(buffer, "appendBuffer").mockImplementation(() => {
+      const end = buffer.timestampOffset + appendedSeconds;
+      buffer.buffered = { length: 1, start: () => 0, end: () => end };
+    });
+
+    expect(await sink.appendMedia(new ArrayBuffer(16))).toBeCloseTo(
+      appendedSeconds,
+    );
+    expect(await sink.appendMedia(new ArrayBuffer(16))).toBeCloseTo(
+      appendedSeconds,
+    );
+    sink.destroy();
+  });
 });
