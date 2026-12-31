@@ -727,21 +727,23 @@ const loadCheckLoop = (
         chunk.setLoaded(result);
         // Clone the buffer before appending to prevent detachment during decodeAudioData
         const bufferForAppend = result.data.slice(0);
+        let appendedDuration: number | void;
         return system.audioSink
           .appendMedia(bufferForAppend)
-          .then(() => system.audioSink.decodeAudioData(result.data))
+          .then((measured) => {
+            appendedDuration = measured;
+            return system.audioSink.decodeAudioData(result.data);
+          })
           .then((buff) => {
             const chunk = activeText.audio.chunks[position];
             if (chunk.audio) {
-              const timeline = assignTimeline(
-                activeText,
-                position,
-                buff.duration,
-              );
+              const duration = appendedDuration ?? buff.duration;
+              const timeline = assignTimeline(activeText, position, duration);
               activeText.audio.chunks[position].setDecodedAudioData(
                 buff,
                 timeline.timelineStartSeconds,
                 timeline.timelineEpoch,
+                duration,
               );
               pruneEvictedChunkState(activeText, system.audioSink, chunkLoader);
               releaseDecodedAudioBehindPosition(activeText);

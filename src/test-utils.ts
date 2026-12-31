@@ -72,7 +72,7 @@ export class FakeAudioSink implements AudioSink {
     }
   }
 
-  async appendMedia(data: ArrayBuffer): Promise<void> {
+  async appendMedia(data: ArrayBuffer): Promise<number | void> {
     this.audios.push(data);
   }
 

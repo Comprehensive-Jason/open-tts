@@ -9,7 +9,11 @@ import { ActiveAudioText } from "./ActiveAudioText";
 import { AudioSystem, createAudioSystem } from "./AudioSystem";
 import { AudioTextOptions } from "./AudioTextChunk";
 import { ChunkLoader } from "./ChunkLoader";
-import { FakeAudioSink, createTestModel } from "../test-utils";
+import {
+  FakeAudioSink,
+  createTestModel,
+  emptyDecodedAudioData,
+} from "../test-utils";
 import { TTSErrorInfo } from "../models/tts-model";
 
 describe("AudioStore", () => {
@@ -189,6 +193,34 @@ describe("AudioStore", () => {
       expect(
         tts.call.mock.calls.map((call) => call[1]?.voice || "shimmer"),
       ).toEqual(["shimmer", "shimmer", "shimmer", "onyx", "onyx", "onyx"]);
+    });
+
+    test("chunk timeline should follow appended media instead of decoded duration", async () => {
+      class PaddedAudioSink extends FakeAudioSink {
+        async appendMedia(data: ArrayBuffer): Promise<number> {
+          await super.appendMedia(data);
+          return 3.05;
+        }
+      }
+      const text =
+        "This is the first sentence. This is the second sentence. This is the third sentence.";
+      const active = await createActiveTrack(
+        { text },
+        {
+          audioSink: new PaddedAudioSink({
+            decodeAudioData: async () => ({
+              ...emptyDecodedAudioData,
+              duration: 3,
+            }),
+          }),
+        },
+      );
+
+      await waitForPassing(async () => {
+        expect(active.audio.chunks.map((x) => x.timelineStartSeconds)).toEqual([
+          0, 3.05, 6.1,
+        ]);
+      });
     });
 
     test("track switching should remain timely when playback rate changes", async () => {

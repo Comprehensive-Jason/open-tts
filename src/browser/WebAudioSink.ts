@@ -202,7 +202,7 @@ export class WebAudioSink implements AudioSink {
     this._updateTrackStatus();
   }
 
-  async appendMedia(data: ArrayBuffer): Promise<void> {
+  async appendMedia(data: ArrayBuffer): Promise<number | void> {
     const sb = await this.ensureReady();
     await onceBuffUpdateEnd(sb);
     const buffered = sb.buffered;
@@ -210,11 +210,15 @@ export class WebAudioSink implements AudioSink {
       sb.timestampOffset = buffered.end(buffered.length - 1);
       await onceBuffUpdateEnd(sb);
     }
+    const start = sb.timestampOffset;
     sb.appendBuffer(data);
     await onceBuffUpdateEnd(sb);
+    const after = sb.buffered;
+    const end = after.length > 0 ? after.end(after.length - 1) : undefined;
     await this._evictOldBufferData();
     this.loopCheckCompletion();
     this._updateTrackStatus();
+    return end !== undefined && end > start ? end - start : undefined;
   }
 
   private static readonly MAX_BUFFER_BEHIND_SECS = 60;
