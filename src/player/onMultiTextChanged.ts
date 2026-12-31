@@ -33,7 +33,9 @@ export function onMultiTextChanged(
               } else {
                 const split = position - track.start;
                 const updatedText =
-                  track.text.slice(0, split) + text + track.text.slice(split);
+                  track.rawText.slice(0, split) +
+                  text +
+                  track.rawText.slice(split);
                 const cleanedText = track.clean(updatedText);
                 if (updatedText != track.rawText) {
                   track.rawText = updatedText;
@@ -74,7 +76,7 @@ export function onMultiTextChanged(
               const removedBefore = Math.max(0, track.start - left);
               const removed = Math.min(
                 right - Math.max(left, track.start),
-                track.text.length,
+                track.end - track.start,
               );
               update = {
                 updateType: "left",

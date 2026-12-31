@@ -11,7 +11,6 @@ import {
   AudioTextOptions,
   CommentPart,
 } from "./AudioTextChunk";
-import { cleanComment } from "../util/cleanMarkdown";
 import { CommentHandling } from "./TTSPluginSettings";
 import { findUnrendered } from "../util/findUnrendered";
 
@@ -164,7 +163,8 @@ export class ActiveAudioTextImpl implements ActiveAudioText {
 
 interface TextPiece {
   rawText: string;
-  comment?: CommentPart;
+  /** Group id for an obsidian %% comment %% so its first non-empty chunk is announced */
+  commentGroup?: number;
 }
 
 /** Splits text into chunk-sized pieces that never mix comments and other text */
@@ -172,6 +172,7 @@ function splitIntoPieces(
   text: string,
   chunkType: "sentence" | "paragraph",
   minChunkLength: number,
+  commentHandling: CommentHandling,
 ): TextPiece[] {
   const split = (part: string): string[] =>
     chunkType === "sentence"
@@ -184,17 +185,18 @@ function splitIntoPieces(
     }
   };
   let lastIndex = 0;
+  let commentGroup = 0;
   for (const { kind, from, to } of findUnrendered(text)) {
     if (kind !== "comment") {
       continue;
     }
     addText(text.slice(lastIndex, from));
-    // announce the first piece with something to say, not e.g. an image
-    let comment: CommentPart = "start";
-    for (const rawText of split(text.slice(from, to))) {
-      pieces.push({ rawText, comment });
-      if (cleanComment(rawText, false)) {
-        comment = "rest";
+    commentGroup += 1;
+    if (commentHandling === "skip") {
+      pieces.push({ rawText: text.slice(from, to), commentGroup });
+    } else {
+      for (const rawText of split(text.slice(from, to))) {
+        pieces.push({ rawText, commentGroup });
       }
     }
     lastIndex = to;
@@ -212,28 +214,38 @@ export function buildTrack(
     opts.text,
     chunkType,
     opts.minChunkLength ?? 20,
+    commentHandling,
   );
-  const splits = pieces.map((piece) => piece.rawText);
+  const firstText = pieces[0]?.rawText ?? "";
 
   let start = opts.start;
+  let announcedGroup = 0;
   const chunks = [];
-  for (const { rawText: s, comment } of pieces) {
+  for (const { rawText: s, commentGroup } of pieces) {
     const end = start + s.length;
+    if (commentGroup && commentHandling === "skip") {
+      start = end;
+      continue;
+    }
+    const comment: CommentPart | undefined = commentGroup
+      ? announcedGroup === commentGroup
+        ? "rest"
+        : "start"
+      : undefined;
     const chunk: AudioTextChunk = new AudioTextChunk({
       rawText: s,
       start,
       end,
       comment,
     });
-    const isSkipped = comment && commentHandling === "skip";
     // Only include chunks that have actual text content after cleaning
-    if (!isSkipped && chunk.text.trim().length > 0) {
-      start = end;
+    if (chunk.text.trim().length > 0) {
+      if (commentGroup) {
+        announcedGroup = commentGroup;
+      }
       chunks.push(chunk);
-    } else {
-      // Skip empty chunks but maintain the character position
-      start = end;
     }
+    start = end;
   }
   return observable({
     id: randomId(),
@@ -241,8 +253,8 @@ export function buildTrack(
     friendlyName:
       opts.filename +
       ": " +
-      splits[0].slice(0, 20) +
-      (splits[0].length > 20 ? "..." : ""),
+      firstText.slice(0, 20) +
+      (firstText.length > 20 ? "..." : ""),
     created: new Date().valueOf(),
     chunks: chunks,
   });

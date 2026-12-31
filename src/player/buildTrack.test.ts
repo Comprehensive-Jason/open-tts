@@ -88,5 +88,25 @@ describe("buildTrack", () => {
       chunks,
     );
     expect(spoken(chunks)).toEqual(["comment: The comment."]);
+
+    onMultiTextChanged(
+      [
+        {
+          position: chunks[0].rawText.indexOf("comment"),
+          type: "add",
+          text: "short ",
+        },
+      ],
+      chunks,
+    );
+    expect(spoken(chunks)).toEqual(["comment: The short comment."]);
+    expect(chunks[0].end - chunks[0].start).toBe(chunks[0].rawText.length);
+  });
+
+  it("keeps non-negative offsets when deleting across a comment", () => {
+    const text = "%% Short. %% After.";
+    const chunks = chunksOf(text);
+    onMultiTextChanged([{ position: 0, type: "remove", text }], chunks);
+    expect(chunks[0].end).toBeGreaterThanOrEqual(chunks[0].start);
   });
 });
