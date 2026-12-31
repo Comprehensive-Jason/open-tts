@@ -30,7 +30,10 @@ export function onMultiTextChanged(
 
             if (isTrackAffected) {
               track.end += text.length;
-              if (position < track.start) {
+              if (
+                position < track.start ||
+                (track.embedded && position === track.start)
+              ) {
                 track.start += text.length;
               } else if (!track.embedded) {
                 // embedded text isn't in the document, so only its range grows

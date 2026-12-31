@@ -106,7 +106,7 @@ export default function cleanMarkup(md: string) {
  * @param md - The markdown content to process
  * @returns The markdown content with frontmatter removed
  */
-function removeFrontMatter(md: string): string {
+export function removeFrontMatter(md: string): string {
   if (!md) {
     return "";
   }

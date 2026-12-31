@@ -91,8 +91,36 @@ describe("expandEmbeds", () => {
   });
 
   it("leaves embeds inside code untouched", async () => {
-    const text = "```\n![[Source]]\n```\nand `![[Source]]` inline";
+    const text = "```\n![[Source]]\n```\nand `a` and `![[Source]]` inline";
     const embeds = await expandEmbeds(text, lookupFrom({ Source: "Hello." }));
     expect(embeds).toEqual([]);
+  });
+
+  it("ignores embeds inside YAML frontmatter", async () => {
+    const text = '---\nrelated: "![[Private]]"\n---\nPublic prose.';
+    const embeds = await expandEmbeds(text, lookupFrom({ Private: "Secret." }));
+    expect(embeds).toEqual([]);
+  });
+
+  it("strips YAML frontmatter from embedded notes", async () => {
+    const embeds = await expandEmbeds(
+      "Intro. ![[Child]]",
+      lookupFrom({
+        Child: "---\ntags: [draft]\n---\nBody text.",
+      }),
+    );
+    expect(embeds.map((embed) => embed.text)).toEqual(["Body text."]);
+  });
+
+  it("does not repeat the root note when an embedded note embeds it back", async () => {
+    const embeds = await expandEmbeds(
+      "Root text. ![[Child]]",
+      lookupFrom({
+        Root: "Root text. ![[Child]]",
+        Child: "Child text. ![[Root]]",
+      }),
+      "Root.md",
+    );
+    expect(embeds.map((embed) => embed.text)).toEqual(["Child text. "]);
   });
 });

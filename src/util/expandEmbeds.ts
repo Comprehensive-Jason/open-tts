@@ -1,4 +1,5 @@
-import { findUnrendered } from "./findUnrendered";
+import { removeFrontMatter } from "./cleanMarkdown";
+import { findUnrendered, FRONTMATTER_PATTERN } from "./findUnrendered";
 
 /** The markdown an embed shows, and the path of the note it's in */
 export interface EmbeddedText {
@@ -30,16 +31,24 @@ export interface ResolvedEmbed {
 // Escaped characters match too, without a link, so that \![[text]] isn't an embed
 const EMBED_PATTERN = /\\.|!\[\[([^[\]\n]+)\]\]/g;
 
-/** The text's ![[embeds]], skipping any inside code or comments */
-function embedMatches(text: string): RegExpMatchArray[] {
+/** The text's ![[embeds]], skipping frontmatter, code, and comments */
+function embedMatches(
+  text: string,
+): { from: number; to: number; link: string }[] {
+  const bodyStart = text.match(FRONTMATTER_PATTERN)?.[0].length ?? 0;
   const unrendered = findUnrendered(text);
-  return [...text.matchAll(EMBED_PATTERN)].filter(
-    (match) =>
-      match[1] !== undefined &&
-      !unrendered.some(
-        ({ from, to }) => match.index! >= from && match.index! < to,
-      ),
-  );
+  const matches: { from: number; to: number; link: string }[] = [];
+  for (const match of text.slice(bodyStart).matchAll(EMBED_PATTERN)) {
+    if (match[1] === undefined) {
+      continue;
+    }
+    const from = bodyStart + match.index!;
+    if (unrendered.some((range) => from >= range.from && from < range.to)) {
+      continue;
+    }
+    matches.push({ from, to: from + match[0].length, link: match[1] });
+  }
+  return matches;
 }
 
 /** Identifies the note, heading, or block that a link was resolved to */
@@ -52,21 +61,28 @@ function targetKey(link: string, path: string): string {
 export async function expandEmbeds(
   text: string,
   lookup: EmbedLookup,
+  sourcePath?: string,
 ): Promise<ResolvedEmbed[]> {
+  const rootAncestors = sourcePath ? [targetKey("", sourcePath)] : [];
   const embeds: ResolvedEmbed[] = [];
-  for (const match of embedMatches(text)) {
-    const embedded = await lookup(match[1]);
-    if (embedded) {
-      embeds.push({
-        from: match.index!,
-        to: match.index! + match[0].length,
-        text: await inlineEmbeds(
-          embedded,
-          lookup,
-          new Set([targetKey(match[1], embedded.path)]),
-        ),
-      });
+  for (const { from, to, link } of embedMatches(text)) {
+    const embedded = await lookup(link, sourcePath);
+    if (!embedded) {
+      continue;
     }
+    const key = targetKey(link, embedded.path);
+    if (rootAncestors.includes(key)) {
+      continue;
+    }
+    embeds.push({
+      from,
+      to,
+      text: await inlineEmbeds(
+        embedded,
+        lookup,
+        new Set([...rootAncestors, key]),
+      ),
+    });
   }
   return embeds;
 }
@@ -78,21 +94,22 @@ export async function expandEmbeds(
  * forever.
  */
 async function inlineEmbeds(
-  { text, path }: EmbeddedText,
+  { text: rawText, path }: EmbeddedText,
   lookup: EmbedLookup,
   ancestors: Set<string>,
 ): Promise<string> {
+  const text = removeFrontMatter(rawText).replace(/^\n/, "");
   let output = "";
   let lastIndex = 0;
-  for (const match of embedMatches(text)) {
-    output += text.slice(lastIndex, match.index);
-    lastIndex = match.index! + match[0].length;
-    const embedded = await lookup(match[1], path);
+  for (const { from, to, link } of embedMatches(text)) {
+    output += text.slice(lastIndex, from);
+    lastIndex = to;
+    const embedded = await lookup(link, path);
     if (!embedded) {
-      output += match[0];
+      output += text.slice(from, to);
       continue;
     }
-    const key = targetKey(match[1], embedded.path);
+    const key = targetKey(link, embedded.path);
     if (!ancestors.has(key)) {
       output += await inlineEmbeds(
         embedded,

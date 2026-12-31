@@ -4,7 +4,8 @@ export interface UnrenderedRange {
   to: number;
 }
 
-const FRONTMATTER_PATTERN = /^---[ \t]*\r?\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/;
+export const FRONTMATTER_PATTERN =
+  /^---[ \t]*\r?\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/;
 
 // In one left-to-right pass, so that whichever starts first wins:
 //   1. escaped characters and link targets, where nothing below can start
@@ -13,7 +14,7 @@ const FRONTMATTER_PATTERN = /^---[ \t]*\r?\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/;
 //   4. backticks without a partner
 //   5. an obsidian %% comment %%, where an unclosed one runs to the end
 const UNRENDERED_PATTERN =
-  /\\.|\]\((?:[^()\s]|\([^()\s]*\))*|(^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(`{3,}(?=[^`\n]*$)|~{3,}).*(?:[\r\n][\s\S]*?(?:^[ \t>]*\2[`~]*[ \t]*$|(?![\s\S]))|(?![\s\S])))|((`+)(?!\n[ \t]*\r?\n)[^`](?:(?:(?!\n[ \t]*\r?\n)[\s\S])*?[^`])?\4(?!`))|`+|(%%[\s\S]*?(?:%%|(?![\s\S])))/gm;
+  /\\.|\]\((?:[^()\s]|\([^()\s]*\))*|(^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(`{3,}(?=[^`\n]*$)|~{3,}).*(?:[\r\n][\s\S]*?(?:^[ \t>]*\2[`~]*[ \t]*$|(?![\s\S]))|(?![\s\S])))|((`+)(?!\n[ \t]*\r?\n)[^`](?:(?:(?!\n[ \t]*\r?\n)[\s\S])*?[^`])??\4(?!`))|`+|(%%[\s\S]*?(?:%%|(?![\s\S])))/gm;
 
 /** Finds the code and %% comments %% in a markdown text, in order */
 export function findUnrendered(text: string): UnrenderedRange[] {

@@ -358,6 +358,18 @@ describe("AudioStore", () => {
       );
     });
 
+    test("should shift an embed's start when text is inserted right before it", async () => {
+      const text = "Intro. ![[Source]]";
+      const from = text.indexOf("![[");
+      const aat = await createActiveTrack({
+        text,
+        embeds: [{ from, to: text.length, text: "Embedded sentence." }],
+      });
+      aat.onTextChanged(from, "add", "More ");
+      expect(aat.audio.chunks[1].start).toBe(from + 5);
+      expect(aat.audio.chunks[1].end).toBe(text.length + 5);
+    });
+
     test("should update the tracks' positions forward when the text is added before", async () => {
       const a = "First there was one. ";
       const b = "Then there was two.";

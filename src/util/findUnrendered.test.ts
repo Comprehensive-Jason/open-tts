@@ -33,6 +33,11 @@ describe("findUnrendered", () => {
       ["code:```a```", "comment:%% c %%"],
     ],
     ["code inside a comment", "%% `a` %% b", ["comment:%% `a` %%"]],
+    [
+      "a comment between two one-character inline code spans",
+      "`a` %% secret %% `b`",
+      ["code:`a`", "comment:%% secret %%", "code:`b`"],
+    ],
   ])("finds %s", (_, text, expected) => {
     expect(
       findUnrendered(text).map(
