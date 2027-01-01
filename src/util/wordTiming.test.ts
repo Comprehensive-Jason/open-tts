@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import cleanMarkup from "./cleanMarkdown";
 import {
   estimateWordTimings,
   findWordIndexAt,
@@ -101,6 +102,42 @@ describe("mapTimingsToRawText", () => {
       { word: "guide", start: 1, end: 2 },
     ]);
     expect(mapped.map((m) => m.from)).toEqual([12, 16]);
+  });
+
+  // «» surrounds the words that are spoken
+  it.each([
+    "![[water flow.png]] «water» «flow» «is» «fast».",
+    "![[notes/x|water]] «water» «is» «wet».",
+    "«See»[^details] «details» «below».",
+    "«See» [«the» «docs»][page two] «page» «two».",
+    "«Known» [@fact_2020, fact] «fact» «here».",
+    "«A» {>>good idea<<} «good» «idea».",
+    "```python\n«python» «runs»\n```",
+    "[[«Note»#^end1]] «end1» «ends»",
+  ])("marks only the spoken words in %s", (marked) => {
+    const raw = marked.replace(/[«»]/g, "");
+    const expected = [...marked.matchAll(/«(.+?)»/g)].map((match, i) => ({
+      word: match[1],
+      from: match.index! - i * 2,
+    }));
+    const mapped = mapTimingsToRawText(
+      raw,
+      estimateWordTimings(cleanMarkup(raw), 1),
+    );
+    expect(
+      mapped.map(({ from, to }) => ({ word: raw.slice(from, to), from })),
+    ).toEqual(expected);
+  });
+
+  it("does not jump ahead to words that math is read as", () => {
+    const raw = "Here $x^2$ is the key to understanding it.";
+    const mapped = mapTimingsToRawText(
+      raw,
+      estimateWordTimings(cleanMarkup(raw), 1),
+    );
+    expect(mapped.map((m) => raw.slice(m.from, m.to)).join(" ")).toBe(
+      "Here x 2 is the key to understanding it",
+    );
   });
 
   it("skips words that cannot be found", () => {

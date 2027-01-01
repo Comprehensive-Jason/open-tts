@@ -11,6 +11,7 @@ import {
   AudioSink,
   AudioStore,
   AudioTextChunk,
+  CancellablePromise,
   TimedWordRange,
   TTSPluginSettings,
   WordTiming,
@@ -26,7 +27,7 @@ export interface WordHighlightRange {
   durationSeconds: number;
 }
 
-const DEFAULT_WORD_COLOR = "rgb(168, 85, 247)";
+const DEFAULT_WORD_COLOR = "var(--color-purple, rgb(168, 85, 247))";
 
 const setWordHighlight = StateEffect.define<WordHighlightRange | null>();
 
@@ -149,10 +150,11 @@ function createWordHighlightPlugin(
   sink: AudioSink,
   settings: TTSPluginSettings,
   getActiveEditor: () => EditorView | undefined,
+  highlightField: StateField<DecorationSet>,
 ) {
   return ViewPlugin.define((view): PluginValue => {
-    let current: WordHighlightRange | null = null;
     let frame: number | undefined;
+    let seek: CancellablePromise<void> | undefined;
 
     const isFollowing = (): boolean =>
       settings.highlightWords && getActiveEditor() === view;
@@ -163,16 +165,26 @@ function createWordHighlightPlugin(
         ? computeWordHighlight(player, sink, settings.playbackSpeed)
         : null;
       const target = next && next.to <= view.state.doc.length ? next : null;
-      if (target?.from !== current?.from || target?.to !== current?.to) {
-        current = target;
-        view.dispatch({ effects: setWordHighlight.of(target) });
-      }
       if (isFollowing() && sink.isPlaying) {
         schedule();
+      }
+      const shown = view.state.field(highlightField).iter();
+      if (
+        target
+          ? target.from !== shown.from || target.to !== shown.to || !shown.value
+          : shown.value
+      ) {
+        view.dispatch({ effects: setWordHighlight.of(target) });
       }
     };
     const schedule = (): void => {
       frame ??= requestAnimationFrame(tick);
+    };
+    const followSeeks = (): void => {
+      seek = sink.waitForSeeking().thenCancellable(() => {
+        schedule();
+        followSeeks();
+      });
     };
 
     const disposers = [
@@ -180,20 +192,30 @@ function createWordHighlightPlugin(
       // Frames run only while this editor is being read, so anything else that
       // moves or clears the highlight has to ask for one.
       mobx.reaction(
-        () => [
-          isFollowing(),
-          sink.isPlaying,
-          player.activeText?.currentChunk,
-          player.activeText?.currentChunk?.timelineStartSeconds,
-        ],
+        () =>
+          isFollowing()
+            ? [
+                sink.isPlaying,
+                player.activeText?.currentChunk,
+                player.activeText?.currentChunk?.timelineStartSeconds,
+              ]
+            : [],
         schedule,
         { fireImmediately: true, equals: mobx.comparer.shallow },
       ),
+      mobx.autorun(() => {
+        seek?.cancel();
+        if (isFollowing()) followSeeks();
+      }),
     ];
 
     return {
+      update(update) {
+        if (update.docChanged && isFollowing()) schedule();
+      },
       destroy() {
         disposers.forEach((dispose) => dispose());
+        seek?.cancel();
         if (frame !== undefined) cancelAnimationFrame(frame);
       },
     };
@@ -275,9 +297,16 @@ export function createWordHighlightExtension(
   settings: TTSPluginSettings,
   getActiveEditor: () => EditorView | undefined,
 ): Extension {
+  const highlightField = createWordHighlightField(settings);
   return [
-    createWordHighlightField(settings),
-    createWordHighlightPlugin(player, sink, settings, getActiveEditor),
+    highlightField,
+    createWordHighlightPlugin(
+      player,
+      sink,
+      settings,
+      getActiveEditor,
+      highlightField,
+    ),
     wordHighlightTheme,
   ];
 }

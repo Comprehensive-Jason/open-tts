@@ -99,9 +99,27 @@ export function estimateWordTimings(
 const normalize = (word: string): string =>
   word.toLowerCase().replace(/[’]/g, "'");
 
-/** Markup whose words are never spoken: image, link urls, wikilink targets with an alias, and html tags */
-const UNSPOKEN_MARKUP =
-  /!\[[^\]]*\]\([^)]*\)|\]\([^)]*\)|\[\[[^\]|]*\||<[^>]*>/g;
+/** Markup that cleanMarkup drops, so its words are in the document but never spoken */
+const UNSPOKEN_MARKUP = new RegExp(
+  [
+    /!\[\[[^\]]*\]\]/, // embed
+    /!\[[^\]]*\][[(][^\])]*[\])]/, // image
+    /\]\([^)]*\)|\]\[[^\]]*\]/, // link target
+    /\[\^[^\]]+\]/, // footnote
+    /\[\s*@[\w,\s]+\]/, // citekey
+    /\[\[[^\]|]*\|/, // target of an aliased wikilink
+    /#\^[^\]|]*/, // block id
+    /<[^>]*>/, // html tag
+    /\{>>.*?<<\}/, // criticmarkup comment
+    /^```\w*$/, // code fence language
+  ]
+    .map((pattern) => pattern.source)
+    .join("|"),
+  "gm",
+);
+
+/** How many words, spoken and written combined, can be skipped to realign */
+const MAX_SKIPPED_WORDS = 100;
 
 /**
  * Maps timed words (from the cleaned text sent to TTS) back onto word positions
@@ -114,32 +132,47 @@ export function mapTimingsToRawText(
   const rawTokens = tokenizeWords(
     rawText.replace(UNSPOKEN_MARKUP, (markup) => " ".repeat(markup.length)),
   );
-  const result: TimedWordRange[] = [];
-  const LOOKAHEAD = 12;
-  let rawIndex = 0;
-  for (const timing of timings) {
-    const target = normalize(timing.word);
-    let found = -1;
-    for (
-      let j = rawIndex;
-      j < Math.min(rawTokens.length, rawIndex + LOOKAHEAD);
-      j++
-    ) {
-      if (normalize(rawTokens[j].word) === target) {
-        found = j;
-        break;
+  const spoken = timings.map((timing) => normalize(timing.word));
+  const written = rawTokens.map((token) => normalize(token.word));
+
+  // A lone match can be a coincidence ("to" is spoken for "^" in math), so
+  // skipping ahead needs the following word to agree as well.
+  const realignsAt = (s: number, w: number): boolean =>
+    s < spoken.length &&
+    w < written.length &&
+    spoken[s] === written[w] &&
+    (s + 1 === spoken.length || spoken[s + 1] === written[w + 1]);
+  const findRealignment = (s: number, w: number): [number, number] | null => {
+    for (let skipped = 1; skipped <= MAX_SKIPPED_WORDS; skipped++) {
+      for (let skip = 0; skip <= skipped; skip++) {
+        if (realignsAt(s + skip, w + skipped - skip)) {
+          return [s + skip, w + skipped - skip];
+        }
       }
     }
-    if (found === -1) {
-      continue;
+    return null;
+  };
+
+  const result: TimedWordRange[] = [];
+  let s = 0;
+  let w = 0;
+  while (s < spoken.length && w < written.length) {
+    if (spoken[s] !== written[w]) {
+      const next = findRealignment(s, w);
+      if (!next) {
+        s++;
+        continue;
+      }
+      [s, w] = next;
     }
     result.push({
-      from: rawTokens[found].from,
-      to: rawTokens[found].to,
-      start: timing.start,
-      end: timing.end,
+      from: rawTokens[w].from,
+      to: rawTokens[w].to,
+      start: timings[s].start,
+      end: timings[s].end,
     });
-    rawIndex = found + 1;
+    s++;
+    w++;
   }
   return result;
 }

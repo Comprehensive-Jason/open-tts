@@ -161,6 +161,7 @@ describe("ElevenLabs Model", () => {
               similarity_boost: 0.75,
             },
           }),
+          redirect: "error",
         },
       );
 
@@ -194,6 +195,41 @@ describe("ElevenLabs Model", () => {
         { word: "Hi", start: 0, end: 0.2 },
         { word: "you", start: 0.4, end: 0.7 },
       ]);
+    });
+
+    it("should leave timings to the estimate when the alignment is empty", async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          ...timestampResponse(new ArrayBuffer(4)),
+          alignment: {
+            characters: [],
+            character_start_times_seconds: [],
+            character_end_times_seconds: [],
+          },
+        }),
+      } as any);
+
+      const result = await elevenLabsCallTextToSpeech(
+        "Hi",
+        mockOptions,
+        DEFAULT_SETTINGS,
+      );
+
+      expect(result.wordTimings).toBeUndefined();
+    });
+
+    it("should reject a response without audio", async () => {
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ audio_base64: null }),
+      } as any);
+
+      await expect(
+        elevenLabsCallTextToSpeech("Hi", mockOptions, DEFAULT_SETTINGS),
+      ).rejects.toThrow("No audio content");
     });
 
     it("should include voice settings when provided", async () => {
