@@ -263,7 +263,7 @@ const HighlightSettings: React.FC<{
   const { settings } = store;
   return (
     <>
-      <div className="setting-item">
+      <div className="setting-item mod-toggle">
         <div className="setting-item-info">
           <div className="setting-item-name">Highlight Spoken Word</div>
           <div className="setting-item-description">
@@ -272,16 +272,17 @@ const HighlightSettings: React.FC<{
           </div>
         </div>
         <div className="setting-item-control">
-          <div
+          <label
             className={`checkbox-container${settings.highlightWords ? " is-enabled" : ""}`}
-            onClick={() => {
-              void store.updateSettings({
-                highlightWords: !settings.highlightWords,
-              });
-            }}
           >
-            <input type="checkbox" tabIndex={0} />
-          </div>
+            <input
+              type="checkbox"
+              checked={settings.highlightWords}
+              onChange={(e) => {
+                void store.updateSettings({ highlightWords: e.target.checked });
+              }}
+            />
+          </label>
         </div>
       </div>
       <ColorSetting

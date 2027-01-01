@@ -99,6 +99,10 @@ export function estimateWordTimings(
 const normalize = (word: string): string =>
   word.toLowerCase().replace(/[’]/g, "'");
 
+/** Markup whose words are never spoken: image, link urls, wikilink targets with an alias, and html tags */
+const UNSPOKEN_MARKUP =
+  /!\[[^\]]*\]\([^)]*\)|\]\([^)]*\)|\[\[[^\]|]*\||<[^>]*>/g;
+
 /**
  * Maps timed words (from the cleaned text sent to TTS) back onto word positions
  * in the raw document text, skipping markdown syntax such as link urls.
@@ -107,7 +111,9 @@ export function mapTimingsToRawText(
   rawText: string,
   timings: WordTiming[],
 ): TimedWordRange[] {
-  const rawTokens = tokenizeWords(rawText);
+  const rawTokens = tokenizeWords(
+    rawText.replace(UNSPOKEN_MARKUP, (markup) => " ".repeat(markup.length)),
+  );
   const result: TimedWordRange[] = [];
   const LOOKAHEAD = 12;
   let rawIndex = 0;

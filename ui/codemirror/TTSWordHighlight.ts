@@ -27,9 +27,8 @@ export interface WordHighlightRange {
 }
 
 const DEFAULT_WORD_COLOR = "rgb(168, 85, 247)";
-const IDLE_POLL_MILLIS = 250;
 
-export const setWordHighlight = StateEffect.define<WordHighlightRange | null>();
+const setWordHighlight = StateEffect.define<WordHighlightRange | null>();
 
 function createWordHighlightField(
   settings: TTSPluginSettings,
@@ -154,43 +153,48 @@ function createWordHighlightPlugin(
   return ViewPlugin.define((view): PluginValue => {
     let current: WordHighlightRange | null = null;
     let frame: number | undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let destroyed = false;
 
-    const disposeColors = mobx.autorun(() =>
-      applyHighlightColors(view.dom, settings),
-    );
+    const isFollowing = (): boolean =>
+      settings.highlightWords && getActiveEditor() === view;
 
-    const tick = () => {
+    const tick = (): void => {
       frame = undefined;
-      timer = undefined;
-      if (destroyed) {
-        return;
-      }
-      const next =
-        settings.highlightWords && getActiveEditor() === view
-          ? computeWordHighlight(player, sink, settings.playbackSpeed)
-          : null;
-      const valid = !next || next.to <= view.state.doc.length;
-      const target = valid ? next : null;
+      const next = isFollowing()
+        ? computeWordHighlight(player, sink, settings.playbackSpeed)
+        : null;
+      const target = next && next.to <= view.state.doc.length ? next : null;
       if (target?.from !== current?.from || target?.to !== current?.to) {
         current = target;
         view.dispatch({ effects: setWordHighlight.of(target) });
       }
-      if (sink.isPlaying) {
-        frame = requestAnimationFrame(tick);
-      } else {
-        timer = setTimeout(tick, IDLE_POLL_MILLIS);
+      if (isFollowing() && sink.isPlaying) {
+        schedule();
       }
     };
-    timer = setTimeout(tick, 0);
+    const schedule = (): void => {
+      frame ??= requestAnimationFrame(tick);
+    };
+
+    const disposers = [
+      mobx.autorun(() => applyHighlightColors(view.dom, settings)),
+      // Frames run only while this editor is being read, so anything else that
+      // moves or clears the highlight has to ask for one.
+      mobx.reaction(
+        () => [
+          isFollowing(),
+          sink.isPlaying,
+          player.activeText?.currentChunk,
+          player.activeText?.currentChunk?.timelineStartSeconds,
+        ],
+        schedule,
+        { fireImmediately: true, equals: mobx.comparer.shallow },
+      ),
+    ];
 
     return {
       destroy() {
-        destroyed = true;
+        disposers.forEach((dispose) => dispose());
         if (frame !== undefined) cancelAnimationFrame(frame);
-        if (timer !== undefined) clearTimeout(timer);
-        disposeColors();
       },
     };
   });

@@ -74,6 +74,35 @@ describe("mapTimingsToRawText", () => {
     ]);
   });
 
+  it("keeps mapping words after a link url with many words", () => {
+    const raw =
+      "See [this](https://example.com/a/b/c/d/e/f/g/h/i/j/k/l/m/n) for the rest.";
+    const mapped = mapTimingsToRawText(
+      raw,
+      ["See", "this", "for", "the", "rest"].map((word, i) => ({
+        word,
+        start: i,
+        end: i + 1,
+      })),
+    );
+    expect(mapped.map((m) => raw.slice(m.from, m.to))).toEqual([
+      "See",
+      "this",
+      "for",
+      "the",
+      "rest",
+    ]);
+  });
+
+  it("marks a wikilink's alias, not the same word in its target", () => {
+    const raw = "[[Guide/old|the guide]] ends";
+    const mapped = mapTimingsToRawText(raw, [
+      { word: "the", start: 0, end: 1 },
+      { word: "guide", start: 1, end: 2 },
+    ]);
+    expect(mapped.map((m) => m.from)).toEqual([12, 16]);
+  });
+
   it("skips words that cannot be found", () => {
     const mapped = mapTimingsToRawText("Hello there", [
       { word: "Hello", start: 0, end: 1 },
