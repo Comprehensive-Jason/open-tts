@@ -192,14 +192,18 @@ function createWordHighlightPlugin(
       // Frames run only while this editor is being read, so anything else that
       // moves or clears the highlight has to ask for one.
       mobx.reaction(
-        () =>
-          isFollowing()
-            ? [
-                sink.isPlaying,
-                player.activeText?.currentChunk,
-                player.activeText?.currentChunk?.timelineStartSeconds,
-              ]
-            : [],
+        () => {
+          if (!isFollowing()) return [];
+          const chunk = player.activeText?.currentChunk;
+          return [
+            sink.isPlaying,
+            chunk,
+            chunk?.timelineStartSeconds,
+            chunk?.start,
+            chunk?.rawText,
+            chunk?.duration,
+          ];
+        },
         schedule,
         { fireImmediately: true, equals: mobx.comparer.shallow },
       ),

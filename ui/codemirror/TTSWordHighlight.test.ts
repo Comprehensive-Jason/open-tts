@@ -120,6 +120,8 @@ describe("createWordHighlightExtension", () => {
     expect(highlighted()).toBe("bold");
     const chunk = player.activeText!.currentChunk;
     view.dispatch({ changes: { from: DOC.length - 1, insert: " here" } });
+    // the player hears about edits later, possibly after the next frame
+    vi.advanceTimersByTime(50);
     mobx.runInAction(() => {
       chunk.rawText = view.state.doc.sliceString(7);
       chunk.audio = undefined;
